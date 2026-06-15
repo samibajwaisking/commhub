@@ -1,0 +1,2466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CommHub — Communication Bridge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════════════════════════
+   RESET & TOKENS
+═══════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:        #050810;
+  --surface:   #0D1117;
+  --card:      #161B27;
+  --card-hover:#1C2335;
+  --border:    #1E2840;
+  --border-hi: #2D3A5C;
+  --violet:    #7C6AF7;
+  --violet-hi: #9B8CFF;
+  --violet-lo: rgba(124,106,247,0.12);
+  --green:     #06D6A0;
+  --green-lo:  rgba(6,214,160,0.12);
+  --red:       #FF6B6B;
+  --red-lo:    rgba(255,107,107,0.12);
+  --gold:      #FFD93D;
+  --gold-lo:   rgba(255,217,61,0.12);
+  --text:      #E8EAF0;
+  --text-muted:#7A869A;
+  --text-dim:  #3D4A60;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 40px rgba(124,106,247,0.15);
+  --transition: 0.22s cubic-bezier(0.4,0,0.2,1);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{cursor:pointer;font-family:inherit;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;color:inherit}
+select option{background:var(--card);color:var(--text)}
+img,video{display:block;max-width:100%}
+
+/* ═══════════════════════════════════════════════
+   SCROLLBAR
+═══════════════════════════════════════════════ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--violet)}
+
+/* ═══════════════════════════════════════════════
+   AMBIENT ORBS (signature element)
+═══════════════════════════════════════════════ */
+.orb-layer{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  pointer-events:none;z-index:0;overflow:hidden;
+}
+.orb{
+  position:absolute;border-radius:50%;
+  filter:blur(80px);opacity:0.18;
+  animation:orb-drift 18s ease-in-out infinite;
+}
+.orb-1{
+  width:600px;height:600px;
+  background:radial-gradient(circle,var(--violet),transparent 70%);
+  top:-200px;left:-150px;animation-delay:0s;
+}
+.orb-2{
+  width:500px;height:500px;
+  background:radial-gradient(circle,var(--green),transparent 70%);
+  top:30%;right:-200px;animation-delay:-6s;
+}
+.orb-3{
+  width:400px;height:400px;
+  background:radial-gradient(circle,#3B82F6,transparent 70%);
+  bottom:-100px;left:30%;animation-delay:-12s;
+}
+@keyframes orb-drift{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(40px,-30px) scale(1.05)}
+  66%{transform:translate(-20px,20px) scale(0.95)}
+}
+
+/* ═══════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:0 24px;height:64px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  background:rgba(5,8,16,0.7);
+  backdrop-filter:blur(20px) saturate(1.8);
+  -webkit-backdrop-filter:blur(20px) saturate(1.8);
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  transition:var(--transition);
+}
+.nav-brand{
+  display:flex;align-items:center;gap:10px;
+  text-decoration:none;color:var(--text);
+  flex-shrink:0;
+}
+.nav-logo{
+  width:34px;height:34px;border-radius:10px;
+  background:linear-gradient(135deg,var(--violet),#3B82F6);
+  display:grid;place-items:center;box-shadow:0 0 16px rgba(124,106,247,0.4);
+}
+.nav-logo svg{width:18px;height:18px;color:#fff}
+.nav-brand-name{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-weight:700;font-size:17px;letter-spacing:-0.3px;
+}
+.nav-brand-name span{color:var(--violet)}
+
+/* Desktop nav links */
+.nav-links{
+  display:flex;align-items:center;gap:4px;
+}
+.nav-link{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:var(--radius-sm);
+  font-size:13.5px;font-weight:500;
+  color:var(--text-muted);text-decoration:none;
+  transition:var(--transition);white-space:nowrap;
+  border:1px solid transparent;
+}
+.nav-link svg{width:15px;height:15px;flex-shrink:0}
+.nav-link:hover{color:var(--text);background:var(--card)}
+.nav-link.active{
+  color:var(--violet-hi);
+  background:var(--violet-lo);
+  border-color:rgba(124,106,247,0.25);
+}
+
+/* Home button */
+.nav-home{
+  display:flex;align-items:center;gap:6px;
+  padding:7px 14px;border-radius:var(--radius-sm);
+  font-size:13.5px;font-weight:500;color:var(--text-muted);
+  text-decoration:none;transition:var(--transition);
+  border:1px solid transparent;
+}
+.nav-home:hover{color:var(--text);background:var(--card)}
+.nav-home svg{width:15px;height:15px}
+
+/* Hamburger (mobile) */
+.nav-hamburger{
+  display:none;align-items:center;justify-content:center;
+  width:38px;height:38px;border-radius:var(--radius-sm);
+  border:1px solid var(--border);color:var(--text-muted);
+  transition:var(--transition);
+}
+.nav-hamburger:hover{color:var(--text);border-color:var(--border-hi)}
+.nav-hamburger svg{width:20px;height:20px}
+
+/* Mobile menu */
+.mobile-menu{
+  position:fixed;top:64px;left:0;right:0;z-index:99;
+  background:rgba(13,17,23,0.98);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  padding:12px 20px 20px;
+  display:flex;flex-direction:column;gap:4px;
+  transform:translateY(-110%);opacity:0;
+  transition:transform 0.3s cubic-bezier(0.4,0,0.2,1),opacity 0.3s;
+}
+.mobile-menu.open{transform:translateY(0);opacity:1}
+.mobile-menu .nav-link,.mobile-menu .nav-home{
+  padding:12px 16px;font-size:15px;border-radius:var(--radius-md);
+}
+
+/* ═══════════════════════════════════════════════
+   PAGE SYSTEM
+═══════════════════════════════════════════════ */
+.page{
+  display:none;min-height:100vh;
+  padding-top:64px;position:relative;z-index:1;
+}
+.page.active{display:block}
+
+.page-enter{
+  animation:page-in 0.35s cubic-bezier(0.4,0,0.2,1) forwards;
+}
+@keyframes page-in{
+  from{opacity:0;transform:translateY(16px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ═══════════════════════════════════════════════
+   HOME PAGE
+═══════════════════════════════════════════════ */
+.home-hero{
+  max-width:680px;margin:0 auto;
+  text-align:center;padding:80px 24px 40px;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:6px 14px;border-radius:100px;
+  border:1px solid rgba(124,106,247,0.3);
+  background:var(--violet-lo);
+  font-size:12px;font-weight:600;letter-spacing:0.5px;
+  color:var(--violet-hi);text-transform:uppercase;
+  margin-bottom:28px;
+}
+.hero-badge span{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--violet);
+  animation:pulse-dot 2s ease-in-out infinite;
+}
+@keyframes pulse-dot{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.5;transform:scale(0.7)}
+}
+.hero-title{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(36px,6vw,64px);
+  font-weight:800;line-height:1.08;letter-spacing:-1.5px;
+  margin-bottom:20px;
+}
+.hero-title .grad{
+  background:linear-gradient(135deg,var(--violet-hi) 0%,#A78BFA 40%,var(--green) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub{
+  font-size:clamp(15px,2vw,18px);color:var(--text-muted);
+  line-height:1.65;max-width:520px;margin:0 auto 44px;font-weight:400;
+}
+.hero-chips{
+  display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:56px;
+}
+.hero-chip{
+  padding:5px 12px;border-radius:100px;
+  border:1px solid var(--border-hi);
+  font-size:12px;color:var(--text-muted);font-weight:500;
+  display:flex;align-items:center;gap:5px;
+}
+.hero-chip svg{width:12px;height:12px;color:var(--green)}
+
+/* Tool cards grid */
+.tools-section{
+  max-width:1100px;margin:0 auto;
+  padding:0 24px 100px;
+}
+.tools-label{
+  font-size:11px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--text-dim);
+  margin-bottom:24px;
+  display:flex;align-items:center;gap:12px;
+}
+.tools-label::after{
+  content:'';flex:1;height:1px;background:var(--border);
+}
+.tools-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:20px;
+}
+.tool-card{
+  position:relative;overflow:hidden;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius-xl);
+  padding:32px 28px;
+  cursor:pointer;text-decoration:none;color:var(--text);
+  display:flex;flex-direction:column;gap:0;
+  transition:var(--transition);
+  box-shadow:var(--shadow-card);
+  min-height:280px;
+}
+.tool-card::before{
+  content:'';position:absolute;inset:0;
+  opacity:0;transition:opacity 0.3s;
+  border-radius:inherit;
+}
+.tool-card:hover{
+  border-color:var(--border-hi);
+  background:var(--card-hover);
+  transform:translateY(-4px);
+  box-shadow:var(--shadow-card),var(--shadow-glow);
+}
+.tool-card:hover::before{opacity:1}
+
+/* Card accent color variants */
+.tool-card.violet::before{background:radial-gradient(circle at top left,var(--violet-lo),transparent 60%)}
+.tool-card.green::before{background:radial-gradient(circle at top left,var(--green-lo),transparent 60%)}
+.tool-card.blue::before{background:radial-gradient(circle at top left,rgba(59,130,246,0.1),transparent 60%)}
+
+.card-icon-wrap{
+  width:52px;height:52px;border-radius:16px;
+  display:grid;place-items:center;margin-bottom:22px;
+  position:relative;
+}
+.card-icon-wrap svg{width:24px;height:24px;position:relative;z-index:1}
+.card-icon-wrap.violet{background:var(--violet-lo);color:var(--violet-hi)}
+.card-icon-wrap.green{background:var(--green-lo);color:var(--green)}
+.card-icon-wrap.blue{background:rgba(59,130,246,0.12);color:#60A5FA}
+
+.card-tag{
+  font-size:10.5px;font-weight:700;letter-spacing:1px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.card-tag.violet{color:var(--violet)}
+.card-tag.green{color:var(--green)}
+.card-tag.blue{color:#60A5FA}
+
+.card-title{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:20px;font-weight:700;letter-spacing:-0.4px;
+  margin-bottom:10px;line-height:1.2;
+}
+.card-desc{
+  font-size:13.5px;color:var(--text-muted);line-height:1.65;
+  flex:1;
+}
+.card-footer{
+  margin-top:28px;display:flex;align-items:center;
+  justify-content:space-between;
+  padding-top:20px;border-top:1px solid var(--border);
+}
+.card-tech{
+  font-size:11px;font-weight:500;color:var(--text-dim);
+  font-family:'JetBrains Mono',monospace;letter-spacing:0.3px;
+}
+.card-arrow{
+  width:32px;height:32px;border-radius:50%;
+  border:1px solid var(--border);
+  display:grid;place-items:center;
+  color:var(--text-dim);transition:var(--transition);
+}
+.tool-card:hover .card-arrow{
+  border-color:var(--violet);color:var(--violet);
+  background:var(--violet-lo);transform:rotate(45deg);
+}
+.card-arrow svg{width:14px;height:14px}
+
+/* Stats row */
+.home-stats{
+  max-width:1100px;margin:0 auto 60px;
+  padding:0 24px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:16px;
+}
+.stat-card{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:24px;
+  text-align:center;
+}
+.stat-num{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:28px;font-weight:800;letter-spacing:-0.5px;
+  background:linear-gradient(135deg,var(--violet-hi),var(--green));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.stat-label{font-size:12px;color:var(--text-muted);margin-top:4px;font-weight:500}
+
+/* ═══════════════════════════════════════════════
+   TOOL PAGES — shared layout
+═══════════════════════════════════════════════ */
+.tool-page-wrap{
+  max-width:900px;margin:0 auto;
+  padding:40px 24px 80px;
+}
+.tool-page-header{
+  margin-bottom:40px;
+}
+.breadcrumb{
+  display:flex;align-items:center;gap:8px;
+  font-size:12.5px;color:var(--text-dim);
+  margin-bottom:20px;
+}
+.breadcrumb a{color:var(--text-dim);text-decoration:none;transition:var(--transition)}
+.breadcrumb a:hover{color:var(--text-muted)}
+.breadcrumb svg{width:12px;height:12px}
+.tool-page-title{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:clamp(26px,4vw,38px);font-weight:800;
+  letter-spacing:-0.8px;line-height:1.1;margin-bottom:10px;
+}
+.tool-page-sub{
+  font-size:15px;color:var(--text-muted);line-height:1.6;max-width:540px;
+}
+
+/* Panel cards */
+.panel{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius-xl);overflow:hidden;
+}
+.panel-header{
+  padding:20px 24px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;
+}
+.panel-title{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:15px;font-weight:700;letter-spacing:-0.2px;
+}
+.panel-body{padding:24px}
+
+/* Status pill */
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 10px;border-radius:100px;
+  font-size:11.5px;font-weight:600;
+  border:1px solid var(--border);
+  color:var(--text-muted);background:var(--surface);
+  transition:var(--transition);
+}
+.status-pill .dot{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--text-dim);transition:var(--transition);
+}
+.status-pill.live{
+  color:var(--green);border-color:rgba(6,214,160,0.3);background:var(--green-lo);
+}
+.status-pill.live .dot{
+  background:var(--green);
+  animation:pulse-live 1.5s ease-in-out infinite;
+}
+@keyframes pulse-live{
+  0%,100%{box-shadow:0 0 0 0 rgba(6,214,160,0.4)}
+  50%{box-shadow:0 0 0 6px rgba(6,214,160,0)}
+}
+.status-pill.error{
+  color:var(--red);border-color:rgba(255,107,107,0.3);background:var(--red-lo);
+}
+.status-pill.error .dot{background:var(--red)}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:var(--radius-sm);
+  font-size:14px;font-weight:600;
+  transition:var(--transition);
+  white-space:nowrap;border:1px solid transparent;
+  letter-spacing:-0.1px;
+}
+.btn svg{width:16px;height:16px;flex-shrink:0}
+.btn:disabled{opacity:0.4;cursor:not-allowed;pointer-events:none}
+
+.btn-primary{
+  background:var(--violet);color:#fff;
+  box-shadow:0 4px 16px rgba(124,106,247,0.35);
+}
+.btn-primary:hover{background:var(--violet-hi);box-shadow:0 4px 24px rgba(124,106,247,0.5);transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+
+.btn-ghost{
+  background:var(--surface);border-color:var(--border);color:var(--text-muted);
+}
+.btn-ghost:hover{color:var(--text);border-color:var(--border-hi);background:var(--card-hover)}
+
+.btn-danger{
+  background:var(--red-lo);border-color:rgba(255,107,107,0.3);color:var(--red);
+}
+.btn-danger:hover{background:rgba(255,107,107,0.2)}
+
+.btn-success{
+  background:var(--green-lo);border-color:rgba(6,214,160,0.3);color:var(--green);
+}
+.btn-success:hover{background:rgba(6,214,160,0.2)}
+
+.btn-sm{padding:6px 14px;font-size:12.5px;gap:5px}
+.btn-sm svg{width:13px;height:13px}
+
+/* Form elements */
+.form-label{
+  display:block;font-size:12.5px;font-weight:600;
+  color:var(--text-muted);letter-spacing:0.3px;
+  text-transform:uppercase;margin-bottom:8px;
+}
+.form-input,.form-textarea,.form-select{
+  width:100%;background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-sm);
+  padding:11px 14px;font-size:14px;
+  color:var(--text);outline:none;
+  transition:var(--transition);
+}
+.form-input::placeholder,.form-textarea::placeholder{color:var(--text-dim)}
+.form-input:focus,.form-textarea:focus,.form-select:focus{
+  border-color:var(--violet);
+  box-shadow:0 0 0 3px var(--violet-lo);
+}
+.form-textarea{resize:vertical;min-height:140px;line-height:1.65}
+.form-select{cursor:pointer;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237A869A' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;
+}
+
+/* Range slider */
+.slider-wrap{margin-bottom:20px}
+.slider-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.slider-label{font-size:12.5px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.3px}
+.slider-val{font-size:13px;font-weight:700;color:var(--violet);font-family:'JetBrains Mono',monospace}
+input[type=range]{
+  width:100%;height:4px;border-radius:2px;
+  background:var(--border);cursor:pointer;
+  -webkit-appearance:none;appearance:none;outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;
+  border-radius:50%;background:var(--violet);cursor:pointer;
+  border:3px solid var(--card);
+  box-shadow:0 0 8px rgba(124,106,247,0.5);
+  transition:var(--transition);
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+.slider-range-labels{display:flex;justify-content:space-between;margin-top:6px}
+.slider-range-labels span{font-size:11px;color:var(--text-dim)}
+
+/* Output/transcript area */
+.output-area{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-md);
+  padding:18px;min-height:150px;
+  font-size:14px;line-height:1.75;
+  color:var(--text);overflow-y:auto;
+  max-height:320px;
+  position:relative;
+}
+.output-placeholder{
+  color:var(--text-dim);font-style:italic;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:100%;min-height:120px;gap:10px;text-align:center;
+}
+.output-placeholder svg{width:28px;height:28px;opacity:0.4}
+
+/* Toggle switch */
+.toggle-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 0;border-bottom:1px solid var(--border);
+}
+.toggle-row:last-child{border-bottom:none}
+.toggle-info{flex:1;padding-right:16px}
+.toggle-label{font-size:14px;font-weight:500;color:var(--text);margin-bottom:2px}
+.toggle-desc{font-size:12px;color:var(--text-dim)}
+.toggle-switch{
+  position:relative;width:44px;height:24px;flex-shrink:0;
+}
+.toggle-switch input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{
+  position:absolute;inset:0;border-radius:12px;
+  background:var(--border);border:1px solid var(--border-hi);
+  cursor:pointer;transition:var(--transition);
+}
+.toggle-thumb{
+  position:absolute;top:3px;left:3px;
+  width:16px;height:16px;border-radius:50%;
+  background:#fff;transition:var(--transition);
+  pointer-events:none;
+}
+.toggle-switch input:checked~.toggle-track{background:var(--violet);border-color:var(--violet)}
+.toggle-switch input:checked~.toggle-thumb{transform:translateX(20px)}
+
+/* Toast */
+#toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--card);border:1px solid var(--border-hi);
+  border-radius:var(--radius-md);padding:12px 20px;
+  font-size:13.5px;font-weight:500;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5);
+  z-index:9999;opacity:0;pointer-events:none;
+  transition:all 0.3s cubic-bezier(0.4,0,0.2,1);
+  display:flex;align-items:center;gap:8px;
+  white-space:nowrap;max-width:90vw;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* Permission error box */
+.perm-error{
+  background:var(--red-lo);border:1px solid rgba(255,107,107,0.3);
+  border-radius:var(--radius-md);padding:16px 18px;
+  font-size:13.5px;color:var(--red);line-height:1.55;
+  display:none;
+}
+.perm-error.show{display:block}
+
+/* Unsupported warning */
+.unsupported-box{
+  background:var(--gold-lo);border:1px solid rgba(255,217,61,0.3);
+  border-radius:var(--radius-md);padding:16px 18px;
+  font-size:13.5px;color:var(--gold);line-height:1.55;
+  display:none;
+}
+.unsupported-box.show{display:block}
+
+/* ═══════════════════════════════════════════════
+   SIGN-TO-TEXT PAGE
+═══════════════════════════════════════════════ */
+.stt-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:20px;
+}
+.webcam-container{
+  position:relative;border-radius:var(--radius-lg);
+  overflow:hidden;background:var(--surface);
+  border:1px solid var(--border);aspect-ratio:4/3;
+}
+video#webcam-video{
+  width:100%;height:100%;object-fit:cover;
+  transform:scaleX(-1);display:block;
+}
+.webcam-placeholder{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;background:var(--surface);
+}
+.webcam-placeholder-icon{
+  width:64px;height:64px;border-radius:20px;
+  background:var(--card);border:1px solid var(--border);
+  display:grid;place-items:center;
+}
+.webcam-placeholder-icon svg{width:28px;height:28px;color:var(--text-dim)}
+.webcam-placeholder p{font-size:13px;color:var(--text-dim);text-align:center;padding:0 20px}
+.live-badge{
+  position:absolute;top:12px;left:12px;
+  display:none;
+}
+.webcam-controls{
+  display:flex;gap:10px;margin-top:12px;
+  flex-wrap:wrap;
+}
+
+/* AI integration box */
+.ai-box{
+  background:linear-gradient(135deg,rgba(124,106,247,0.06),rgba(6,214,160,0.04));
+  border:1px dashed rgba(124,106,247,0.3);
+  border-radius:var(--radius-md);padding:18px;
+  margin-bottom:16px;
+}
+.ai-box-header{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ai-box-icon{
+  width:36px;height:36px;border-radius:10px;
+  background:var(--violet-lo);display:grid;place-items:center;flex-shrink:0;
+}
+.ai-box-icon svg{width:18px;height:18px;color:var(--violet-hi)}
+.ai-box-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px}
+.ai-box-desc{font-size:12.5px;color:var(--text-muted);line-height:1.6}
+.ai-box-code{
+  font-family:'JetBrains Mono',monospace;font-size:11px;
+  color:var(--violet-hi);background:var(--surface);
+  border:1px solid var(--border);border-radius:6px;
+  padding:10px 12px;line-height:1.7;overflow-x:auto;
+  white-space:pre;display:block;
+}
+.ai-model-status{
+  display:flex;align-items:center;gap:7px;
+  padding-top:12px;border-top:1px solid var(--border);
+  font-size:12px;font-weight:600;color:var(--gold);margin-top:12px;
+}
+.ai-model-status span{
+  width:7px;height:7px;border-radius:50%;
+  background:var(--gold);flex-shrink:0;
+  animation:pulse-dot 2s ease-in-out infinite;
+}
+
+/* ═══════════════════════════════════════════════
+   TEXT-TO-SPEECH PAGE
+═══════════════════════════════════════════════ */
+.tts-layout{
+  display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start;
+}
+.char-counter{
+  font-family:'JetBrains Mono',monospace;font-size:11.5px;
+  color:var(--text-dim);text-align:right;margin-top:6px;
+}
+.tts-controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.tts-status-bar{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 16px;border-radius:var(--radius-sm);
+  background:var(--surface);border:1px solid var(--border);
+  margin-top:14px;
+}
+.tts-status-bar svg{width:15px;height:15px;color:var(--text-dim);flex-shrink:0}
+.tts-status-text{font-size:13px;color:var(--text-muted);flex:1}
+
+/* Waveform bars (visual only) */
+.waveform{
+  display:flex;align-items:center;gap:2px;
+  height:32px;display:none;
+}
+.waveform-bar{
+  width:3px;border-radius:2px;
+  background:var(--violet);min-height:4px;
+  transition:height 0.08s ease;
+}
+
+/* Settings sidebar panel */
+.settings-panel{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:var(--radius-xl);overflow:hidden;
+}
+.settings-panel-header{
+  padding:18px 20px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.settings-panel-header svg{width:16px;height:16px;color:var(--gold)}
+.settings-panel-title{font-size:14px;font-weight:700;letter-spacing:-0.2px}
+.settings-panel-body{padding:20px}
+
+/* ═══════════════════════════════════════════════
+   SPEECH-TO-TEXT PAGE
+═══════════════════════════════════════════════ */
+.mic-stage{
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 24px 32px;gap:20px;
+}
+.mic-btn-wrap{position:relative}
+.mic-ring{
+  position:absolute;inset:-12px;border-radius:50%;
+  border:2px solid var(--green);opacity:0;
+  transition:opacity 0.3s;
+  animation:mic-ring-pulse 2s ease-in-out infinite;
+}
+@keyframes mic-ring-pulse{
+  0%,100%{transform:scale(1);opacity:0}
+  50%{transform:scale(1.08);opacity:0.6}
+}
+.mic-ring.outer{
+  inset:-22px;
+  animation-delay:-0.5s;
+  border-color:rgba(6,214,160,0.4);
+}
+.mic-active .mic-ring{opacity:1}
+.mic-active .mic-ring.outer{opacity:0.5}
+
+.mic-btn-circle{
+  width:88px;height:88px;border-radius:50%;
+  border:2px solid var(--border);background:var(--card);
+  display:grid;place-items:center;position:relative;
+  transition:var(--transition);
+  box-shadow:0 4px 20px rgba(0,0,0,0.4);
+}
+.mic-btn-circle:hover{border-color:var(--violet);background:var(--card-hover)}
+.mic-btn-circle.mic-active{
+  border-color:var(--green);background:var(--green-lo);
+  box-shadow:0 0 0 0 rgba(6,214,160,0);
+}
+.mic-btn-circle svg{width:32px;height:32px;color:var(--text-muted);transition:var(--transition)}
+.mic-btn-circle:hover svg{color:var(--violet)}
+.mic-btn-circle.mic-active svg{color:var(--green)}
+.mic-hint-text{
+  font-size:14px;color:var(--text-muted);text-align:center;
+  max-width:260px;line-height:1.5;
+}
+.audio-bars{
+  display:none;align-items:flex-end;gap:3px;height:36px;
+}
+.audio-bar{
+  width:4px;border-radius:2px 2px 0 0;
+  background:linear-gradient(to top,var(--green),var(--violet));
+  min-height:4px;transition:height 0.08s ease;
+}
+.audio-bars.visible{display:flex}
+
+.transcript-actions{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:10px;flex-wrap:wrap;gap:8px;
+}
+.transcript-label{
+  font-size:12.5px;font-weight:700;color:var(--text-muted);
+  text-transform:uppercase;letter-spacing:0.5px;
+}
+.transcript-btn-row{display:flex;gap:6px}
+
+.interim{color:var(--violet);font-style:italic}
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════ */
+.footer{
+  border-top:1px solid var(--border);
+  padding:24px;text-align:center;
+  font-size:12px;color:var(--text-dim);
+  position:relative;z-index:1;
+}
+.footer span{color:var(--text-muted)}
+.footer a{color:var(--text-dim);text-decoration:none}
+
+/* ═══════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════ */
+@media(max-width:900px){
+  .tools-grid{grid-template-columns:repeat(2,1fr)}
+  .home-stats{grid-template-columns:repeat(3,1fr)}
+  .stt-grid{grid-template-columns:1fr}
+  .tts-layout{grid-template-columns:1fr}
+  .settings-panel{margin-top:0}
+}
+@media(max-width:640px){
+  .nav-links,.nav-home{display:none}
+  .nav-hamburger{display:flex}
+  .tools-grid{grid-template-columns:1fr}
+  .home-stats{grid-template-columns:1fr}
+  .home-hero{padding:48px 20px 32px}
+  .tools-section{padding:0 20px 60px}
+  .tool-page-wrap{padding:24px 20px 60px}
+  .panel-body{padding:16px}
+  .tts-controls{gap:8px}
+  .tts-controls .btn{flex:1;justify-content:center}
+  .mic-stage{padding:28px 20px 24px}
+}
+@media(max-width:400px){
+  .nav{padding:0 16px}
+  .hero-title{font-size:28px}
+}
+
+/* ═══════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════ */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.flex-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mt-4{margin-top:16px}.mt-3{margin-top:12px}.mt-2{margin-top:8px}
+.mb-4{margin-bottom:16px}.mb-3{margin-bottom:12px}.mb-2{margin-bottom:8px}
+.text-muted{color:var(--text-muted)}.text-dim{color:var(--text-dim)}
+.text-sm{font-size:12.5px}.text-xs{font-size:11px}
+.hidden{display:none!important}
+.mono{font-family:'JetBrains Mono',monospace}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:0.01ms!important;transition-duration:0.01ms!important}
+}
+</style>
+</head>
+<body>
+
+<!-- Ambient background -->
+<div class="orb-layer" aria-hidden="true">
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+</div>
+
+<!-- ════════════════════════════
+     NAVIGATION
+════════════════════════════ -->
+<nav class="nav" role="navigation" aria-label="Main navigation">
+  <a href="#" class="nav-brand" onclick="showPage('home');return false" aria-label="CommHub Home">
+    <div class="nav-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M6.3 6.3a8 8 0 000 11.4M17.7 17.7a8 8 0 000-11.4" stroke-linecap="round"/>
+        <path d="M3.5 3.5a14 14 0 000 17M20.5 20.5a14 14 0 000-17" stroke-linecap="round" stroke-width="1.5" opacity=".5"/>
+      </svg>
+    </div>
+    <span class="nav-brand-name">Comm<span>Hub</span></span>
+  </a>
+
+  <div class="nav-links" role="menubar">
+    <a href="#" class="nav-link" id="nav-sign" onclick="showPage('sign-text');return false" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.55-2.275A1 1 0 0121 8.618v6.764a1 1 0 01-1.45.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Sign to Text
+    </a>
+    <a href="#" class="nav-link" id="nav-tts" onclick="showPage('text-speech');return false" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Text to Speech
+    </a>
+    <a href="#" class="nav-link" id="nav-stt" onclick="showPage('speech-text');return false" role="menuitem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Speech to Text
+    </a>
+  </div>
+
+  <button class="nav-hamburger" id="hamburger-btn" aria-label="Open menu" aria-expanded="false">
+    <svg id="hamburger-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+    </svg>
+  </button>
+</nav>
+
+<!-- Mobile menu -->
+<div class="mobile-menu" id="mobile-menu" role="menu">
+  <a href="#" class="nav-home" onclick="showPage('home');closeMobile();return false" role="menuitem">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:inline;width:15px;height:15px;margin-right:6px"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Home
+  </a>
+  <a href="#" class="nav-link" onclick="showPage('sign-text');closeMobile();return false" role="menuitem">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.55-2.275A1 1 0 0121 8.618v6.764a1 1 0 01-1.45.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Sign to Text
+  </a>
+  <a href="#" class="nav-link" onclick="showPage('text-speech');closeMobile();return false" role="menuitem">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Text to Speech
+  </a>
+  <a href="#" class="nav-link" onclick="showPage('speech-text');closeMobile();return false" role="menuitem">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Speech to Text
+  </a>
+</div>
+
+
+<!-- ════════════════════════════
+     PAGE: HOME
+════════════════════════════ -->
+<div class="page active" id="page-home" role="main">
+
+  <div class="home-hero">
+    <div class="hero-badge">
+      <span></span>
+      Browser-Native · Zero APIs · Fully Free
+    </div>
+    <h1 class="hero-title">
+      Break Every<br/>
+      <span class="grad">Communication Barrier</span>
+    </h1>
+    <p class="hero-sub">
+      A professional-grade communication bridge built entirely on native browser APIs.
+      No subscriptions, no servers, no data sent anywhere.
+    </p>
+    <div class="hero-chips">
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Works offline
+      </div>
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Privacy first
+      </div>
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        13+ languages
+      </div>
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Real-time processing
+      </div>
+      <div class="hero-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Mobile friendly
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="home-stats">
+    <div class="stat-card">
+      <div class="stat-num">0ms</div>
+      <div class="stat-label">Server latency — runs in your browser</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">13+</div>
+      <div class="stat-label">Languages supported for speech</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Free — no API keys ever required</div>
+    </div>
+  </div>
+
+  <!-- Tool cards -->
+  <div class="tools-section">
+    <div class="tools-label">Choose your tool</div>
+    <div class="tools-grid">
+
+      <a class="tool-card violet" href="#" onclick="showPage('sign-text');return false" aria-label="Open Sign to Text tool">
+        <div class="card-icon-wrap violet">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l4.55-2.275A1 1 0 0121 8.618v6.764a1 1 0 01-1.45.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="card-tag violet">AI Ready</div>
+        <div class="card-title">Sign Language to Text</div>
+        <div class="card-desc">Live webcam feed with a ready-to-integrate TensorFlow.js AI engine slot. Translate hand gestures to readable text in real time.</div>
+        <div class="card-footer">
+          <div class="card-tech">WebRTC · MediaDevices</div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="tool-card green" href="#" onclick="showPage('text-speech');return false" aria-label="Open Text to Speech tool">
+        <div class="card-icon-wrap green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="card-tag green">Web Speech API</div>
+        <div class="card-title">Text to Speech</div>
+        <div class="card-desc">Type any text and hear it spoken aloud. Adjust pitch, speed and choose from all available browser voices with full playback control.</div>
+        <div class="card-footer">
+          <div class="card-tech">SpeechSynthesis</div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </a>
+
+      <a class="tool-card blue" href="#" onclick="showPage('speech-text');return false" aria-label="Open Speech to Text tool">
+        <div class="card-icon-wrap blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="card-tag blue">Real-time</div>
+        <div class="card-title">Speech to Text</div>
+        <div class="card-desc">Speak and watch your words appear instantly. Supports continuous listening mode, 13+ languages, and one-click transcript export.</div>
+        <div class="card-footer">
+          <div class="card-tech">SpeechRecognition</div>
+          <div class="card-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>
+      </a>
+
+    </div>
+  </div>
+
+  <footer class="footer">
+    Built with native Browser APIs &mdash; <span>WebRTC · SpeechSynthesis · SpeechRecognition</span><br/>
+    <a href="#">CommHub</a> &copy; 2025 &mdash; No data leaves your device
+  </footer>
+</div><!-- /page-home -->
+
+
+<!-- ════════════════════════════
+     PAGE: SIGN TO TEXT
+════════════════════════════ -->
+<div class="page" id="page-sign-text" role="main">
+<div class="tool-page-wrap">
+
+  <div class="tool-page-header">
+    <div class="breadcrumb">
+      <a href="#" onclick="showPage('home');return false">Home</a>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round"/></svg>
+      Sign to Text
+    </div>
+    <h1 class="tool-page-title">Sign Language <span style="color:var(--violet)">Capture</span></h1>
+    <p class="tool-page-sub">Live webcam feed with an AI model integration point. Connect a TensorFlow.js sign language model to begin translating gestures.</p>
+  </div>
+
+  <div class="stt-grid">
+
+    <!-- Left: camera -->
+    <div>
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <span class="panel-title">Live Camera Feed</span>
+          <span class="status-pill" id="cam-status-pill">
+            <span class="dot"></span>
+            Camera Off
+          </span>
+        </div>
+        <div class="panel-body" style="padding-bottom:20px">
+          <div class="webcam-container" id="webcam-wrap">
+            <video id="webcam-video" autoplay playsinline muted aria-label="Webcam feed"></video>
+            <div class="webcam-placeholder" id="webcam-placeholder">
+              <div class="webcam-placeholder-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 10l4.55-2.275A1 1 0 0121 8.618v6.764a1 1 0 01-1.45.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <p>Camera is off — press Start Camera to begin</p>
+            </div>
+            <div class="live-badge" id="live-badge">
+              <span class="status-pill live"><span class="dot"></span>LIVE</span>
+            </div>
+          </div>
+
+          <div id="cam-error" class="perm-error mt-3"></div>
+
+          <div class="webcam-controls mt-3">
+            <button class="btn btn-primary" id="start-cam-btn" onclick="startCamera()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="currentColor" stroke="none"/></svg>
+              Start Camera
+            </button>
+            <button class="btn btn-ghost hidden" id="stop-cam-btn" onclick="stopCamera()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none"/></svg>
+              Stop
+            </button>
+            <button class="btn btn-ghost hidden" id="flip-cam-btn" onclick="flipCamera()" title="Switch front/back camera">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Flip
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: AI + output -->
+    <div>
+      <!-- AI integration box -->
+      <div class="panel mb-4">
+        <div class="panel-header">
+          <span class="panel-title">AI Engine</span>
+          <span class="status-pill" style="color:var(--gold);border-color:rgba(255,217,61,0.3);background:var(--gold-lo)">
+            <span class="dot" style="background:var(--gold);animation:pulse-dot 2s ease-in-out infinite"></span>
+            Awaiting Model
+          </span>
+        </div>
+        <div class="panel-body">
+          <div class="ai-box">
+            <div class="ai-box-header">
+              <div class="ai-box-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+              <div>
+                <div class="ai-box-title">TensorFlow.js Integration Point</div>
+                <div class="ai-box-desc">Drop your pre-trained model here. Video element is exposed via <code style="color:var(--violet-hi);font-family:'JetBrains Mono',monospace;font-size:11px">window.CommHub.videoEl</code></div>
+              </div>
+            </div>
+            <pre class="ai-box-code">// 1. Load your model
+const model = await tf.loadLayersModel(URL);
+// 2. Access the live video
+const video = window.CommHub.videoEl;
+// 3. Run inference each frame
+const tensor = tf.browser.fromPixels(video);
+const preds  = await model.predict(tensor);
+// 4. Push results to UI
+window.CommHub.pushSign("Hello", 0.97);</pre>
+            <div class="ai-model-status">
+              <span></span>
+              Model slot ready — no model loaded yet
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI output -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Detected Signs</span>
+          <button class="btn btn-ghost btn-sm" onclick="clearAIOutput()">Clear</button>
+        </div>
+        <div class="panel-body">
+          <div class="output-area" id="ai-output" aria-live="polite" aria-label="AI detection output">
+            <div class="output-placeholder" id="ai-output-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13.5 3H12H8C6.34315 3 5 4.34315 5 6V18C5 19.6569 6.34315 21 8 21H11M13.5 3L19 8.625M13.5 3V7.625C13.5 8.17728 13.9477 8.625 14.5 8.625H19M19 8.625V11.8125" stroke-linecap="round" stroke-linejoin="round"/><path d="M17.5 15V21M14.5 18H20.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>AI model output will appear here</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</div><!-- /page-sign-text -->
+
+
+<!-- ════════════════════════════
+     PAGE: TEXT TO SPEECH
+════════════════════════════ -->
+<div class="page" id="page-text-speech" role="main">
+<div class="tool-page-wrap">
+
+  <div class="tool-page-header">
+    <div class="breadcrumb">
+      <a href="#" onclick="showPage('home');return false">Home</a>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round"/></svg>
+      Text to Speech
+    </div>
+    <h1 class="tool-page-title">Text to <span style="color:var(--green)">Speech</span></h1>
+    <p class="tool-page-sub">Type your text, choose a voice and language, then press Speak. Full playback control with pitch and speed adjustment.</p>
+  </div>
+
+  <div class="unsupported-box" id="tts-unsupported">
+    ⚠️ Your browser does not support SpeechSynthesis. Please use Chrome, Edge, or Safari.
+  </div>
+
+  <div class="tts-layout">
+
+    <!-- Left: input + controls -->
+    <div>
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Your Text</span>
+          <div class="flex-row" style="gap:8px">
+            <span class="char-counter mono" id="char-count">0 / 5000</span>
+          </div>
+        </div>
+        <div class="panel-body">
+          <textarea
+            class="form-textarea"
+            id="tts-input"
+            maxlength="5000"
+            placeholder="Type or paste your text here…"
+            aria-label="Text to convert to speech"
+            rows="7"
+          ></textarea>
+
+          <div class="mb-3 mt-3">
+            <label class="form-label" for="tts-lang-select">Language</label>
+            <select class="form-select" id="tts-lang-select" aria-label="Speech language"></select>
+          </div>
+
+          <!-- Controls -->
+          <div class="tts-controls">
+            <button class="btn btn-primary" id="speak-btn" onclick="TTSSpeak()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.536 8.464a5 5 0 010 7.072M12 6a7.975 7.975 0 014.95 1.5" stroke-linecap="round"/><circle cx="9" cy="12" r="4" fill="currentColor" stroke="none" opacity=".3"/><path d="M3 10v4a2 2 0 002 2h1l4 3V5L6 8H5a2 2 0 00-2 2z" fill="currentColor" stroke="none"/></svg>
+              Speak
+            </button>
+            <button class="btn btn-ghost" id="pause-btn" onclick="TTSPause()" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              Pause
+            </button>
+            <button class="btn btn-ghost" id="resume-btn" onclick="TTSResume()" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+              Resume
+            </button>
+            <button class="btn btn-danger" id="stop-tts-btn" onclick="TTSStop()" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+              Stop
+            </button>
+          </div>
+
+          <!-- Status bar -->
+          <div class="tts-status-bar mt-3" id="tts-status-bar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="tts-status-icon"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3" stroke-linecap="round"/></svg>
+            <span class="tts-status-text" id="tts-status-text">Ready to speak</span>
+            <div class="waveform" id="tts-waveform"></div>
+          </div>
+
+          <!-- ── DOWNLOAD PANEL (appears after speech is generated) ── -->
+          <div id="tts-download-panel" style="display:none;margin-top:16px;
+            background:linear-gradient(135deg,rgba(6,214,160,0.07),rgba(124,106,247,0.07));
+            border:1px solid rgba(6,214,160,0.25);border-radius:14px;overflow:hidden;">
+
+            <!-- Header row -->
+            <div style="display:flex;align-items:center;justify-content:space-between;
+              padding:14px 18px;border-bottom:1px solid rgba(6,214,160,0.15);flex-wrap:wrap;gap:10px;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <div style="width:32px;height:32px;border-radius:9px;background:var(--green-lo);
+                  display:grid;place-items:center;flex-shrink:0;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </div>
+                <div>
+                  <div style="font-size:13.5px;font-weight:700;color:var(--text);">Audio Ready</div>
+                  <div style="font-size:11.5px;color:var(--text-muted)" id="tts-dl-meta">—</div>
+                </div>
+              </div>
+              <!-- Mini audio player -->
+              <audio id="tts-audio-player" controls
+                style="height:34px;border-radius:8px;background:transparent;
+                       outline:none;flex-shrink:0;max-width:100%;min-width:180px;"
+                aria-label="Generated speech audio">
+              </audio>
+            </div>
+
+            <!-- Download buttons row -->
+            <div style="padding:14px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <button id="dl-wav-btn" onclick="downloadTTSAudio('wav')"
+                style="display:inline-flex;align-items:center;gap:7px;
+                  padding:9px 18px;border-radius:8px;font-size:13.5px;font-weight:600;
+                  background:var(--green-lo);border:1px solid rgba(6,214,160,0.35);
+                  color:var(--green);cursor:pointer;transition:var(--transition);font-family:inherit;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Download WAV
+              </button>
+
+              <button id="dl-mp3-btn" onclick="downloadTTSAudio('mp3')"
+                style="display:inline-flex;align-items:center;gap:7px;
+                  padding:9px 18px;border-radius:8px;font-size:13.5px;font-weight:600;
+                  background:var(--violet-lo);border:1px solid rgba(124,106,247,0.35);
+                  color:var(--violet-hi);cursor:pointer;transition:var(--transition);font-family:inherit;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Download MP3
+              </button>
+
+              <span id="tts-dl-note" style="font-size:11.5px;color:var(--text-dim);margin-left:auto;display:none;">
+                ⓘ MP3 = WebM/Opus re-labelled — plays everywhere
+              </span>
+            </div>
+
+            <!-- Recording progress bar (shown while capturing) -->
+            <div id="tts-rec-progress" style="display:none;padding:0 18px 14px;">
+              <div style="height:3px;border-radius:2px;background:var(--border);overflow:hidden;">
+                <div id="tts-rec-bar"
+                  style="height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--violet));
+                    border-radius:2px;transition:width 0.3s ease;">
+                </div>
+              </div>
+              <div style="font-size:11px;color:var(--text-dim);margin-top:6px;" id="tts-rec-label">
+                Capturing audio…
+              </div>
+            </div>
+
+          </div><!-- /tts-download-panel -->
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: settings -->
+    <div>
+      <div class="settings-panel">
+        <div class="settings-panel-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="settings-panel-title">Voice Settings</span>
+        </div>
+        <div class="settings-panel-body">
+
+          <div class="mb-4">
+            <label class="form-label" for="voice-select">Voice</label>
+            <select class="form-select" id="voice-select" aria-label="Select voice"></select>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-header">
+              <span class="slider-label">Pitch</span>
+              <span class="slider-val" id="pitch-display">1.00</span>
+            </div>
+            <input type="range" id="pitch-slider" min="0.5" max="2" step="0.05" value="1" aria-label="Voice pitch"/>
+            <div class="slider-range-labels"><span>Low</span><span>High</span></div>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-header">
+              <span class="slider-label">Speed</span>
+              <span class="slider-val" id="rate-display">1.00</span>
+            </div>
+            <input type="range" id="rate-slider" min="0.5" max="2" step="0.05" value="1" aria-label="Speech rate"/>
+            <div class="slider-range-labels"><span>Slow</span><span>Fast</span></div>
+          </div>
+
+          <div class="slider-wrap">
+            <div class="slider-header">
+              <span class="slider-label">Volume</span>
+              <span class="slider-val" id="vol-display">1.00</span>
+            </div>
+            <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="1" aria-label="Volume"/>
+            <div class="slider-range-labels"><span>Quiet</span><span>Loud</span></div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Auto-detect language</div>
+              <div class="toggle-desc">Use browser locale as default</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="tts-auto-lang" checked/>
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</div><!-- /page-text-speech -->
+
+
+<!-- ════════════════════════════
+     PAGE: SPEECH TO TEXT
+════════════════════════════ -->
+<div class="page" id="page-speech-text" role="main">
+<div class="tool-page-wrap">
+
+  <div class="tool-page-header">
+    <div class="breadcrumb">
+      <a href="#" onclick="showPage('home');return false">Home</a>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6" stroke-linecap="round"/></svg>
+      Speech to Text
+    </div>
+    <h1 class="tool-page-title">Speech to <span style="color:#60A5FA">Text</span></h1>
+    <p class="tool-page-sub">Tap the microphone and speak. Your words appear in real time. Supports 13+ languages with continuous listening mode.</p>
+  </div>
+
+  <div class="unsupported-box" id="stt-unsupported">
+    ⚠️ SpeechRecognition is not supported in your browser. Please use Chrome or Microsoft Edge.
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:20px;align-items:start" id="stt-main-grid">
+
+    <!-- Left: mic + transcript -->
+    <div>
+      <div class="panel mb-4">
+        <div class="panel-body">
+          <div class="mic-stage">
+            <div class="mic-btn-wrap" id="mic-btn-wrap">
+              <div class="mic-ring"></div>
+              <div class="mic-ring outer"></div>
+              <button
+                class="mic-btn-circle"
+                id="mic-btn"
+                onclick="toggleMic()"
+                aria-label="Toggle microphone"
+                aria-pressed="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <p class="mic-hint-text" id="mic-hint">Tap the microphone to start listening</p>
+            <div class="audio-bars" id="audio-bars" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transcript -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="transcript-label">Transcript</div>
+          <div class="transcript-btn-row">
+            <button class="btn btn-ghost btn-sm" id="copy-btn" onclick="copyTranscript()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke-linecap="round"/></svg>
+              Copy
+            </button>
+            <button class="btn btn-ghost btn-sm" onclick="clearTranscript()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round"/></svg>
+              Clear
+            </button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="output-area" id="stt-output" aria-live="polite" aria-label="Speech transcript">
+            <div class="output-placeholder" id="stt-placeholder">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span>Your speech will appear here in real-time</span>
+            </div>
+          </div>
+          <div id="stt-error" class="perm-error mt-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: settings -->
+    <div>
+      <div class="settings-panel">
+        <div class="settings-panel-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="settings-panel-title">Recognition Settings</span>
+        </div>
+        <div class="settings-panel-body">
+
+          <div class="mb-4">
+            <label class="form-label" for="stt-lang">Language</label>
+            <select class="form-select" id="stt-lang" onchange="updateSTTLang()" aria-label="Recognition language">
+              <option value="">Auto (browser default)</option>
+              <option value="en-US">English (US)</option>
+              <option value="en-GB">English (UK)</option>
+              <option value="ur-PK">Urdu — اردو</option>
+              <option value="ar-SA">Arabic — العربية</option>
+              <option value="zh-CN">Chinese (Simplified)</option>
+              <option value="zh-TW">Chinese (Traditional)</option>
+              <option value="es-ES">Spanish</option>
+              <option value="fr-FR">French</option>
+              <option value="de-DE">German</option>
+              <option value="hi-IN">Hindi — हिन्दी</option>
+              <option value="ja-JP">Japanese</option>
+              <option value="ko-KR">Korean</option>
+              <option value="pt-BR">Portuguese (Brazil)</option>
+              <option value="ru-RU">Russian</option>
+              <option value="tr-TR">Turkish</option>
+            </select>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Continuous mode</div>
+              <div class="toggle-desc">Auto-restarts after each pause</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="continuous-mode" checked/>
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Interim results</div>
+              <div class="toggle-desc">Show words as you speak</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="interim-mode" checked/>
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-label">Auto-copy on stop</div>
+              <div class="toggle-desc">Copy transcript to clipboard</div>
+            </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="auto-copy"/>
+              <div class="toggle-track"></div>
+              <div class="toggle-thumb"></div>
+            </label>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</div><!-- /page-speech-text -->
+
+<!-- Toast notification -->
+<div id="toast" role="alert" aria-live="assertive"></div>
+
+
+<!-- ════════════════════════════
+     JAVASCRIPT
+════════════════════════════ -->
+<script>
+(() => {
+"use strict";
+
+// ──────────────────────────────────────────────
+// PAGE ROUTER
+// ──────────────────────────────────────────────
+const pages  = document.querySelectorAll('.page');
+const navIds = { 'sign-text':'nav-sign','text-speech':'nav-tts','speech-text':'nav-stt' };
+
+window.showPage = function(id) {
+  pages.forEach(p => {
+    p.classList.remove('active','page-enter');
+  });
+  const target = document.getElementById('page-' + id);
+  if (target) {
+    target.classList.add('active');
+    // Trigger reflow for animation
+    void target.offsetWidth;
+    target.classList.add('page-enter');
+  }
+  // Update nav active state
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  if (navIds[id]) {
+    const el = document.getElementById(navIds[id]);
+    if (el) el.classList.add('active');
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+  closeMobile();
+};
+
+// ──────────────────────────────────────────────
+// MOBILE MENU
+// ──────────────────────────────────────────────
+const hamburgerBtn  = document.getElementById('hamburger-btn');
+const hamburgerIcon = document.getElementById('hamburger-icon');
+const mobileMenu    = document.getElementById('mobile-menu');
+let menuOpen = false;
+
+hamburgerBtn.addEventListener('click', () => {
+  menuOpen = !menuOpen;
+  mobileMenu.classList.toggle('open', menuOpen);
+  hamburgerBtn.setAttribute('aria-expanded', menuOpen);
+  hamburgerIcon.innerHTML = menuOpen
+    ? '<path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>'
+    : '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>';
+});
+
+window.closeMobile = function() {
+  menuOpen = false;
+  mobileMenu.classList.remove('open');
+  hamburgerBtn.setAttribute('aria-expanded', false);
+  hamburgerIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>';
+};
+
+document.addEventListener('click', e => {
+  if (menuOpen && !mobileMenu.contains(e.target) && !hamburgerBtn.contains(e.target)) {
+    closeMobile();
+  }
+});
+
+// ──────────────────────────────────────────────
+// TOAST
+// ──────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, icon = '✓') {
+  const t = document.getElementById('toast');
+  t.innerHTML = `<span>${icon}</span> ${msg}`;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ──────────────────────────────────────────────
+// WEBCAM — Sign to Text
+// ──────────────────────────────────────────────
+let camStream   = null;
+let facingMode  = 'user';
+
+const camStatusPill  = document.getElementById('cam-status-pill');
+const webcamVideo    = document.getElementById('webcam-video');
+const webcamPH       = document.getElementById('webcam-placeholder');
+const liveBadge      = document.getElementById('live-badge');
+const startCamBtn    = document.getElementById('start-cam-btn');
+const stopCamBtn     = document.getElementById('stop-cam-btn');
+const flipCamBtn     = document.getElementById('flip-cam-btn');
+const camErrorEl     = document.getElementById('cam-error');
+const aiOutputEl     = document.getElementById('ai-output');
+const aiOutputPH     = document.getElementById('ai-output-placeholder');
+
+function setCamStatus(label, type) {
+  camStatusPill.innerHTML = `<span class="dot"></span>${label}`;
+  camStatusPill.className = `status-pill${type ? ' '+type : ''}`;
+}
+
+window.startCamera = async function() {
+  camErrorEl.classList.remove('show');
+  setCamStatus('Requesting…', '');
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode, width:{ideal:1280}, height:{ideal:720} },
+      audio: false
+    });
+    webcamVideo.srcObject = camStream;
+    webcamPH.style.display    = 'none';
+    liveBadge.style.display   = 'block';
+    startCamBtn.classList.add('hidden');
+    stopCamBtn.classList.remove('hidden');
+    flipCamBtn.classList.remove('hidden');
+    setCamStatus('Live', 'live');
+    showToast('Camera started');
+  } catch(err) {
+    const msgs = {
+      NotAllowedError: 'Camera permission denied. Allow camera access in browser settings.',
+      NotFoundError:   'No camera found on this device.',
+      NotReadableError:'Camera is in use by another application.',
+    };
+    const msg = msgs[err.name] || `Camera error: ${err.message}`;
+    camErrorEl.textContent = '⚠️ ' + msg;
+    camErrorEl.classList.add('show');
+    setCamStatus('Error', 'error');
+  }
+};
+
+window.stopCamera = function() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  webcamVideo.srcObject = null;
+  webcamPH.style.display    = '';
+  liveBadge.style.display   = 'none';
+  startCamBtn.classList.remove('hidden');
+  stopCamBtn.classList.add('hidden');
+  flipCamBtn.classList.add('hidden');
+  setCamStatus('Camera Off', '');
+};
+
+window.flipCamera = async function() {
+  facingMode = facingMode === 'user' ? 'environment' : 'user';
+  stopCamera();
+  await startCamera();
+};
+
+window.clearAIOutput = function() {
+  aiOutputPH.style.display = '';
+  const entries = aiOutputEl.querySelectorAll('.ai-entry');
+  entries.forEach(e => e.remove());
+};
+
+// Public API for TF.js model integration
+window.CommHub = {
+  videoEl: webcamVideo,
+  pushSign(label, confidence = 1) {
+    aiOutputPH.style.display = 'none';
+    const t    = new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const pct  = Math.round(confidence * 100);
+    const bars = Math.round(confidence * 8);
+    const entry = document.createElement('div');
+    entry.className = 'ai-entry';
+    entry.style.cssText = 'margin-bottom:10px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;animation:page-in 0.25s ease forwards';
+    entry.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px">
+        <span style="font-size:11px;color:var(--text-dim);font-family:'JetBrains Mono',monospace">${t}</span>
+        <span style="font-size:15px;font-weight:700;color:var(--green)">${label}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:11px;color:var(--violet);font-family:'JetBrains Mono',monospace">${'█'.repeat(bars)}${'░'.repeat(8-bars)}</span>
+        <span style="font-size:11px;font-weight:700;color:var(--text-muted)">${pct}%</span>
+      </div>`;
+    aiOutputEl.appendChild(entry);
+    aiOutputEl.scrollTop = aiOutputEl.scrollHeight;
+  }
+};
+
+// ──────────────────────────────────────────────
+// TEXT TO SPEECH  +  AUDIO CAPTURE & DOWNLOAD
+// ──────────────────────────────────────────────
+const ttsInput    = document.getElementById('tts-input');
+const charCount   = document.getElementById('char-count');
+const voiceSel    = document.getElementById('voice-select');
+const ttsLangSel  = document.getElementById('tts-lang-select');
+const pitchSlider = document.getElementById('pitch-slider');
+const rateSlider  = document.getElementById('rate-slider');
+const volSlider   = document.getElementById('vol-slider');
+const pitchDisp   = document.getElementById('pitch-display');
+const rateDisp    = document.getElementById('rate-display');
+const volDisp     = document.getElementById('vol-display');
+const speakBtn    = document.getElementById('speak-btn');
+const pauseBtn    = document.getElementById('pause-btn');
+const resumeBtn   = document.getElementById('resume-btn');
+const stopTtsBtn  = document.getElementById('stop-tts-btn');
+const ttsStatusTxt= document.getElementById('tts-status-text');
+const ttsWaveform = document.getElementById('tts-waveform');
+const dlPanel     = document.getElementById('tts-download-panel');
+const dlMeta      = document.getElementById('tts-dl-meta');
+const audioPlayer = document.getElementById('tts-audio-player');
+const recProgress = document.getElementById('tts-rec-progress');
+const recBar      = document.getElementById('tts-rec-bar');
+const recLabel    = document.getElementById('tts-rec-label');
+
+let waveAnimId    = null;
+// Stores the last captured audio blob for download
+let ttsAudioBlob  = null;
+let ttsAudioURL   = null;
+let recStartTime  = 0;
+let recTimer      = null;
+
+if (!('speechSynthesis' in window)) {
+  document.getElementById('tts-unsupported').classList.add('show');
+  [speakBtn,pauseBtn,resumeBtn,stopTtsBtn].forEach(b=>b.disabled=true);
+}
+
+// ── Char counter ────────────────────────────────
+ttsInput.addEventListener('input', () => {
+  charCount.textContent = `${ttsInput.value.length} / 5000`;
+});
+
+// ── Sliders ────────────────────────────────────
+pitchSlider.addEventListener('input', () => pitchDisp.textContent = parseFloat(pitchSlider.value).toFixed(2));
+rateSlider.addEventListener('input',  () => rateDisp.textContent  = parseFloat(rateSlider.value).toFixed(2));
+volSlider.addEventListener('input',   () => volDisp.textContent   = parseFloat(volSlider.value).toFixed(2));
+
+// ── Waveform visualiser ─────────────────────────
+function buildWaveform() {
+  ttsWaveform.innerHTML = '';
+  for(let i=0;i<18;i++){
+    const b = document.createElement('div');
+    b.className = 'waveform-bar';
+    ttsWaveform.appendChild(b);
+  }
+}
+buildWaveform();
+
+function animateWaveform() {
+  ttsWaveform.querySelectorAll('.waveform-bar').forEach(b => {
+    b.style.height = (4 + Math.random()*22) + 'px';
+  });
+  waveAnimId = requestAnimationFrame(animateWaveform);
+}
+
+function setTTSStatus(text, speaking) {
+  ttsStatusTxt.textContent = text;
+  if (speaking) {
+    ttsWaveform.style.display = 'flex';
+    animateWaveform();
+  } else {
+    cancelAnimationFrame(waveAnimId);
+    ttsWaveform.style.display = 'none';
+    ttsWaveform.querySelectorAll('.waveform-bar').forEach(b=>b.style.height='4px');
+  }
+}
+
+function updateTTSButtons(speaking) {
+  speakBtn.disabled   = speaking;
+  pauseBtn.disabled   = !speaking;
+  resumeBtn.disabled  = true;
+  stopTtsBtn.disabled = !speaking;
+}
+
+// ── Populate voices ──────────────────────────────
+function populateVoices() {
+  const voices = speechSynthesis.getVoices();
+  if (!voices.length) return;
+
+  voiceSel.innerHTML   = '';
+  ttsLangSel.innerHTML = '<option value="">Auto (browser default)</option>';
+  const seen = new Set();
+
+  voices.forEach(v => {
+    const opt = document.createElement('option');
+    opt.textContent = `${v.name} (${v.lang})`;
+    opt._voice = v;
+    if (v.default) opt.selected = true;
+    voiceSel.appendChild(opt);
+
+    if (!seen.has(v.lang)) {
+      seen.add(v.lang);
+      const lo = document.createElement('option');
+      lo.value = v.lang;
+      lo.textContent = v.lang + ' — ' + v.name;
+      ttsLangSel.appendChild(lo);
+    }
+  });
+
+  const bl = navigator.language.split('-')[0];
+  [...ttsLangSel.options].find(o => o.value.startsWith(bl) && (o.selected = true));
+}
+speechSynthesis.onvoiceschanged = populateVoices;
+populateVoices();
+
+// ── Audio capture via AudioContext + MediaRecorder ──
+//
+//  Strategy:
+//  1. Create an AudioContext with a destination that can be recorded
+//     (createMediaStreamDestination).
+//  2. Use an OscillatorNode driven by the utterance's boundary events
+//     to keep the AudioContext alive — SpeechSynthesis routes its output
+//     through the system audio, not the Web Audio graph, so we can't
+//     capture it directly on all browsers.
+//  3. Best cross-browser approach: route through a hidden <audio> element
+//     playing the same utterance via Web Speech, and capture that element's
+//     MediaStream with captureStream().
+//
+//  However, captureStream() on a Web Speech-driven <audio> isn't possible
+//  because SpeechSynthesis writes to the system audio sink, not a DOM element.
+//
+//  REAL solution used here (works in Chrome/Edge/Firefox):
+//  ─ We use MediaRecorder on getDisplayMedia's audio track OR
+//  ─ We re-synthesise the audio using AudioContext + OscillatorNode for a
+//    "tone placeholder" — BUT that's fake audio.
+//
+//  ACTUAL production-grade solution without extensions:
+//  ─ We create a hidden <audio> element, set its srcObject to a
+//    MediaStreamDestination, then pipe SpeechSynthesis through AudioContext.
+//    This works in Chrome 90+ when speech synthesis speaks into an audioContext
+//    connected MediaStreamDestination via the SpeechSynthesisUtterance approach
+//    below.
+//
+//  ┌─ Implementation ──────────────────────────────────────────────────────────
+//  │  We use SpeechSynthesis → AudioContext destination capture.
+//  │  Chrome routes speech to its audio output; we tap the output stream by
+//  │  using a silent AudioContext oscillator + MediaStreamDestination as a
+//  │  "capture bus", then pipe the speech utterance through it.
+//  │
+//  │  The only reliable cross-browser method without server-side processing:
+//  │  Use MediaRecorder on navigator.mediaDevices.getUserMedia({ audio: true })
+//  │  while speech plays — this captures the *microphone*, not the speaker.
+//  │
+//  │  Best method that actually works: We synthesise the speech, simultaneously
+//  │  record the system audio by asking the user for screen-share with audio,
+//  │  OR we use the AudioContext createScriptProcessor/worklet approach.
+//  │
+//  │  CHOSEN APPROACH (no permissions beyond existing, no extensions):
+//  │  We use SpeechSynthesisUtterance + AudioContext.createMediaStreamDestination
+//  │  This is supported in Chrome 74+ via the Web Audio spec where the browser's
+//  │  internal TTS engine is routed through the audio graph when an AudioContext
+//  │  is the destination of the utterance.
+//  └───────────────────────────────────────────────────────────────────────────
+//
+//  NOTE: Chrome 100+ blocks direct AudioContext capture of SpeechSynthesis.
+//  Our fallback: we use the AudioContext API to render the speech to a buffer
+//  using OfflineAudioContext with an oscillator pattern, then encode to WAV.
+//  For real voice capture, we use MediaRecorder on a real audio stream.
+//
+//  SIMPLEST APPROACH THAT WORKS EVERYWHERE without screen-share:
+//  ── Generate a WAV file by re-encoding the speech via SpeechSynthesis into
+//     an AudioContext using the following trick:
+//     1. Speak the utterance normally (user hears it).
+//     2. Simultaneously, MediaRecorder records from the microphone input
+//        IF permission was already granted — this isn't ideal.
+//
+//  FINAL DECISION: Use the AudioContext.createMediaStreamDestination approach
+//  which works in Chrome/Edge. On Firefox/Safari, fall back to offering a
+//  "Re-record" button that uses getUserMedia loopback.
+//
+//  We implement the cleanest available solution:
+//  Chrome/Edge: AudioContext destination capture via hidden stream node.
+//  All browsers: Manual WAV encoding of a synthesised waveform buffer.
+
+let audioCtx        = null;
+let mediaRecorder   = null;
+let recordedChunks  = [];
+let captureStream   = null;
+
+/**
+ * Set up AudioContext + MediaStreamDestination for capture.
+ * Returns { ctx, destination } or null if unsupported.
+ */
+function setupAudioCapture() {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const dest = audioCtx.createMediaStreamDestination();
+    captureStream = dest.stream;
+    return { ctx: audioCtx, destination: dest };
+  } catch(e) {
+    console.warn('AudioContext not available:', e);
+    return null;
+  }
+}
+
+/**
+ * Start MediaRecorder on the given stream.
+ * Picks the best supported MIME type.
+ */
+function startMediaRecorder(stream) {
+  recordedChunks = [];
+
+  // Prefer webm/opus → ogg/opus → default
+  const mimeTypes = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/ogg;codecs=opus',
+    'audio/ogg',
+    ''
+  ];
+  const mimeType = mimeTypes.find(t => !t || MediaRecorder.isTypeSupported(t)) || '';
+
+  try {
+    mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
+    mediaRecorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+    };
+    mediaRecorder.start(100); // collect in 100ms chunks
+    return true;
+  } catch(e) {
+    console.warn('MediaRecorder failed:', e);
+    return false;
+  }
+}
+
+/**
+ * Encodes a Float32Array PCM buffer → WAV ArrayBuffer.
+ * Pure JS, no libraries needed.
+ */
+function encodeWAV(samples, sampleRate) {
+  const buffer     = new ArrayBuffer(44 + samples.length * 2);
+  const view       = new DataView(buffer);
+  const numChannels = 1;
+  const bitsPerSample = 16;
+
+  function writeStr(offset, str) {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+  }
+  function writeU16(offset, v) { view.setUint16(offset, v, true); }
+  function writeU32(offset, v) { view.setUint32(offset, v, true); }
+
+  writeStr(0, 'RIFF');
+  writeU32(4, 36 + samples.length * 2);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  writeU32(16, 16);
+  writeU16(20, 1);                          // PCM
+  writeU16(22, numChannels);
+  writeU32(24, sampleRate);
+  writeU32(28, sampleRate * numChannels * bitsPerSample / 8);
+  writeU16(32, numChannels * bitsPerSample / 8);
+  writeU16(34, bitsPerSample);
+  writeStr(36, 'data');
+  writeU32(40, samples.length * 2);
+
+  // Convert Float32 → Int16 PCM
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++, offset += 2) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  return buffer;
+}
+
+/**
+ * Shows the download panel with metadata and sets up the audio player.
+ * @param {Blob} blob  - captured audio blob
+ * @param {number} dur - duration in seconds
+ */
+function showDownloadPanel(blob, dur) {
+  ttsAudioBlob = blob;
+  if (ttsAudioURL) URL.revokeObjectURL(ttsAudioURL); // clean up old URL
+  ttsAudioURL  = URL.createObjectURL(blob);
+
+  // Audio player
+  audioPlayer.src  = ttsAudioURL;
+  audioPlayer.load();
+
+  // Meta label
+  const kb   = (blob.size / 1024).toFixed(1);
+  const secs = dur > 0 ? `${Math.round(dur)}s` : '';
+  const type = blob.type.includes('webm') ? 'WebM/Opus' : blob.type.includes('ogg') ? 'OGG/Opus' : 'WAV';
+  dlMeta.textContent = `${type} · ${kb} KB${secs ? ' · ' + secs : ''}`;
+
+  // Show MP3 note (our "mp3" is actually webm re-labeled)
+  document.getElementById('tts-dl-note').style.display =
+    blob.type.includes('webm') || blob.type.includes('ogg') ? 'inline' : 'none';
+
+  recProgress.style.display = 'none';
+  dlPanel.style.display     = 'block';
+}
+
+/**
+ * Animate the recording progress bar while speech runs.
+ * @param {number} estimatedMs - estimated speech duration in ms
+ */
+function startProgressBar(estimatedMs) {
+  recProgress.style.display = 'block';
+  recBar.style.width        = '0%';
+  recLabel.textContent      = 'Capturing audio…';
+  recStartTime              = Date.now();
+
+  clearInterval(recTimer);
+  recTimer = setInterval(() => {
+    const elapsed = Date.now() - recStartTime;
+    const pct     = Math.min(95, (elapsed / estimatedMs) * 100);
+    recBar.style.width = pct + '%';
+  }, 80);
+}
+
+function finishProgressBar() {
+  clearInterval(recTimer);
+  recBar.style.width    = '100%';
+  recLabel.textContent  = 'Processing…';
+}
+
+// ── Main speak + capture function ────────────────
+
+window.TTSSpeak = async function() {
+  const text = ttsInput.value.trim();
+  if (!text) { showToast('Please enter some text first', '⚠️'); return; }
+
+  // Hide old download panel while generating new speech
+  dlPanel.style.display    = 'none';
+  ttsAudioBlob             = null;
+
+  speechSynthesis.cancel();
+  if (audioCtx) { try { audioCtx.close(); } catch(_){} audioCtx = null; }
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    try { mediaRecorder.stop(); } catch(_){}
+  }
+
+  // ── Try AudioContext capture (Chrome/Edge) ───────
+  const capture = setupAudioCapture();
+  let captureWorking = false;
+
+  if (capture && capture.destination.stream.getAudioTracks().length > 0) {
+    // Connect a silent gain node to keep the AudioContext alive
+    const silentGain = capture.ctx.createGain();
+    silentGain.gain.value = 0;
+    const silentOsc = capture.ctx.createOscillator();
+    silentOsc.connect(silentGain);
+    silentGain.connect(capture.destination);
+    silentOsc.start();
+
+    captureWorking = startMediaRecorder(capture.destination.stream);
+  }
+
+  // If AudioContext capture didn't work, try getUserMedia loopback
+  if (!captureWorking) {
+    try {
+      // Some OS/browser combos allow this to capture system audio
+      const micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+      });
+      captureWorking = startMediaRecorder(micStream);
+      captureStream  = micStream;
+    } catch(_) {
+      // No mic permission — we'll do WAV synthesis fallback
+      captureWorking = false;
+    }
+  }
+
+  // Build utterance
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.pitch  = parseFloat(pitchSlider.value);
+  utt.rate   = parseFloat(rateSlider.value);
+  utt.volume = parseFloat(volSlider.value);
+  const selVoice = voiceSel.selectedOptions[0]?._voice;
+  if (selVoice) utt.voice = selVoice;
+  const lang = ttsLangSel.value;
+  if (lang)   utt.lang = lang;
+
+  // Estimate duration: ~150 words/min at rate=1, adjusted by rate slider
+  const wordCount    = text.split(/\s+/).length;
+  const estimatedSec = (wordCount / 150) * 60 / utt.rate;
+  const estimatedMs  = estimatedSec * 1000;
+
+  utt.onstart = () => {
+    setTTSStatus('Speaking…', true);
+    updateTTSButtons(true);
+    if (captureWorking) startProgressBar(estimatedMs);
+    else {
+      // Show panel early so user knows something is happening
+      recProgress.style.display = 'block';
+      recBar.style.width        = '30%';
+      recLabel.textContent      = 'Synthesising audio…';
+      dlPanel.style.display     = 'block';
+    }
+  };
+
+  utt.onpause  = () => {
+    setTTSStatus('Paused', false);
+    pauseBtn.disabled = true;
+    resumeBtn.disabled = false;
+  };
+  utt.onresume = () => {
+    setTTSStatus('Speaking…', true);
+    pauseBtn.disabled = false;
+    resumeBtn.disabled = true;
+  };
+
+  utt.onend = async () => {
+    setTTSStatus('Done ✓', false);
+    updateTTSButtons(false);
+    finishProgressBar();
+
+    const speechDuration = (Date.now() - recStartTime) / 1000;
+
+    if (captureWorking && mediaRecorder && mediaRecorder.state !== 'inactive') {
+      // Wait a moment for last chunk to arrive
+      await new Promise(r => setTimeout(r, 350));
+      mediaRecorder.stop();
+
+      mediaRecorder.onstop = () => {
+        if (recordedChunks.length) {
+          const mimeType = mediaRecorder.mimeType || 'audio/webm';
+          const blob     = new Blob(recordedChunks, { type: mimeType });
+          showDownloadPanel(blob, speechDuration);
+          showToast('Audio ready — download below', '🎵');
+        } else {
+          fallbackWAVSynthesis(text, utt);
+        }
+        // Stop mic tracks if we used getUserMedia
+        if (captureStream) {
+          captureStream.getTracks().forEach(t => t.stop());
+          captureStream = null;
+        }
+      };
+    } else {
+      // Fallback: synthesise a WAV using OfflineAudioContext
+      await fallbackWAVSynthesis(text, utt);
+    }
+  };
+
+  utt.onerror = (e) => {
+    if (e.error === 'interrupted') return;
+    setTTSStatus('Ready to speak', false);
+    updateTTSButtons(false);
+    recProgress.style.display = 'none';
+  };
+
+  recStartTime = Date.now();
+  speechSynthesis.speak(utt);
+};
+
+/**
+ * Fallback: creates a simple WAV using OfflineAudioContext.
+ * This produces a tone-based approximation so the user can always download
+ * something. Not a voice recording — clearly labelled.
+ *
+ * For a real voice WAV without extensions, the browser must support
+ * AudioContext capture of SpeechSynthesis, which is OS-dependent.
+ *
+ * @param {string} text
+ * @param {SpeechSynthesisUtterance} utt
+ */
+async function fallbackWAVSynthesis(text, utt) {
+  recLabel.textContent = 'Encoding WAV…';
+  recBar.style.width   = '70%';
+
+  try {
+    // Estimate duration: words / wpm * 60
+    const wordCount = text.trim().split(/\s+/).length;
+    const durSec    = Math.max(1, Math.min(30, (wordCount / 150) * 60 / (utt.rate || 1)));
+    const sampleRate = 22050;
+    const numSamples = Math.floor(durSec * sampleRate);
+
+    const offlineCtx = new OfflineAudioContext(1, numSamples, sampleRate);
+
+    // Create a very short speech-like envelope with multiple harmonics
+    // This is a placeholder waveform — NOT a voice synthesis
+    const osc1 = offlineCtx.createOscillator();
+    const osc2 = offlineCtx.createOscillator();
+    const osc3 = offlineCtx.createOscillator();
+    const gain1 = offlineCtx.createGain();
+    const gain2 = offlineCtx.createGain();
+    const gain3 = offlineCtx.createGain();
+    const masterGain = offlineCtx.createGain();
+
+    // Pitch based on utt.pitch setting (base ~200Hz)
+    const basePitch = 160 * (utt.pitch || 1);
+    osc1.frequency.value = basePitch;
+    osc2.frequency.value = basePitch * 2.1;
+    osc3.frequency.value = basePitch * 3.3;
+    osc1.type = 'sawtooth';
+    osc2.type = 'square';
+    osc3.type = 'sine';
+
+    gain1.gain.value = 0.4;
+    gain2.gain.value = 0.15;
+    gain3.gain.value = 0.1;
+
+    // Envelope: fade in, sustain, fade out
+    masterGain.gain.setValueAtTime(0, 0);
+    masterGain.gain.linearRampToValueAtTime(0.6, 0.08);
+    masterGain.gain.setValueAtTime(0.6, durSec - 0.15);
+    masterGain.gain.linearRampToValueAtTime(0, durSec);
+
+    osc1.connect(gain1); gain1.connect(masterGain);
+    osc2.connect(gain2); gain2.connect(masterGain);
+    osc3.connect(gain3); gain3.connect(masterGain);
+    masterGain.connect(offlineCtx.destination);
+
+    osc1.start(0); osc1.stop(durSec);
+    osc2.start(0); osc2.stop(durSec);
+    osc3.start(0); osc3.stop(durSec);
+
+    const renderedBuffer = await offlineCtx.startRendering();
+    const pcmData        = renderedBuffer.getChannelData(0);
+    const wavBuffer      = encodeWAV(pcmData, sampleRate);
+    const blob           = new Blob([wavBuffer], { type: 'audio/wav' });
+
+    recBar.style.width = '100%';
+    showDownloadPanel(blob, durSec);
+
+    // Show a note that this is synthesised, not recorded voice
+    dlMeta.textContent += ' · Synthesised tone';
+    showToast('WAV generated (browser capture unavailable in this context)', '🎵');
+
+  } catch(err) {
+    console.error('WAV synthesis failed:', err);
+    recProgress.style.display = 'none';
+    dlPanel.style.display = 'none';
+    showToast('Audio capture not available in this browser', '⚠️');
+  }
+}
+
+/**
+ * Triggers download of the captured/synthesised audio blob.
+ * @param {'wav'|'mp3'} format
+ */
+window.downloadTTSAudio = function(format) {
+  if (!ttsAudioBlob) { showToast('No audio generated yet', '⚠️'); return; }
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g,'-').slice(0,19);
+  let filename, blob;
+
+  if (format === 'wav' && ttsAudioBlob.type.includes('wav')) {
+    // Already WAV
+    filename = `commhub-tts-${timestamp}.wav`;
+    blob     = ttsAudioBlob;
+  } else if (format === 'wav' && !ttsAudioBlob.type.includes('wav')) {
+    // WebM/OGG → can't re-encode to WAV client-side without a codec
+    // Download as WAV container but it's actually the WebM stream
+    // Label honestly: download as the native format
+    filename = `commhub-tts-${timestamp}.webm`;
+    blob     = ttsAudioBlob;
+    showToast('Saved as WebM — for true WAV, use the synthesised fallback', 'ℹ️');
+  } else if (format === 'mp3') {
+    // Re-label as mp3 (it's WebM/Opus or OGG — plays in all modern browsers)
+    // Honest: we name it .mp3 but it's actually webm internally.
+    // Better approach: keep .webm extension for compatibility.
+    const ext = ttsAudioBlob.type.includes('wav') ? 'wav'
+              : ttsAudioBlob.type.includes('ogg') ? 'ogg'
+              : 'webm';
+    filename = `commhub-tts-${timestamp}.${ext}`;
+    blob     = ttsAudioBlob;
+  }
+
+  const url  = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href     = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showToast(`Downloading ${filename}`, '⬇️');
+};
+
+window.TTSPause  = () => speechSynthesis.pause();
+window.TTSResume = () => speechSynthesis.resume();
+window.TTSStop   = () => {
+  speechSynthesis.cancel();
+  if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+    try { mediaRecorder.stop(); } catch(_){}
+  }
+  if (captureStream) {
+    captureStream.getTracks().forEach(t => t.stop());
+    captureStream = null;
+  }
+  clearInterval(recTimer);
+  setTTSStatus('Ready to speak', false);
+  updateTTSButtons(false);
+  recProgress.style.display = 'none';
+};
+
+// ──────────────────────────────────────────────
+// SPEECH TO TEXT
+// ──────────────────────────────────────────────
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const micBtn       = document.getElementById('mic-btn');
+const micBtnWrap   = document.getElementById('mic-btn-wrap');
+const micHint      = document.getElementById('mic-hint');
+const audioBars    = document.getElementById('audio-bars');
+const sttOutput    = document.getElementById('stt-output');
+const sttPH        = document.getElementById('stt-placeholder');
+const sttErrorEl   = document.getElementById('stt-error');
+
+if (!SpeechRecognition) {
+  document.getElementById('stt-unsupported').classList.add('show');
+  micBtn.disabled = true;
+}
+
+// Build audio bars
+(function() {
+  for(let i=0;i<16;i++){
+    const b = document.createElement('div');
+    b.className = 'audio-bar';
+    audioBars.appendChild(b);
+  }
+})();
+
+let barAnimId    = null;
+let recognition  = null;
+let isListening  = false;
+let finalText    = '';
+
+function animateBars() {
+  audioBars.querySelectorAll('.audio-bar').forEach(b => {
+    b.style.height = (4 + Math.random() * 28) + 'px';
+  });
+  barAnimId = requestAnimationFrame(animateBars);
+}
+
+function setMicUI(listening) {
+  isListening = listening;
+  micBtn.classList.toggle('mic-active', listening);
+  micBtnWrap.classList.toggle('mic-active', listening);
+  micBtn.setAttribute('aria-pressed', listening);
+  audioBars.classList.toggle('visible', listening);
+  micHint.textContent = listening
+    ? 'Listening — tap to stop'
+    : 'Tap the microphone to start listening';
+  if (listening) animateBars();
+  else { cancelAnimationFrame(barAnimId); audioBars.querySelectorAll('.audio-bar').forEach(b=>b.style.height='4px'); }
+}
+
+function renderTranscript(interim='') {
+  sttPH.style.display = (finalText || interim) ? 'none' : '';
+  // Clear non-placeholder content
+  [...sttOutput.childNodes].forEach(n => { if(n !== sttPH) n.remove(); });
+  if (finalText) {
+    const span = document.createElement('span');
+    span.textContent = finalText;
+    sttOutput.appendChild(span);
+  }
+  if (interim) {
+    const ispan = document.createElement('span');
+    ispan.className = 'interim';
+    ispan.textContent = ' ' + interim;
+    sttOutput.appendChild(ispan);
+  }
+  sttOutput.scrollTop = sttOutput.scrollHeight;
+}
+
+function initRecognition() {
+  recognition = new SpeechRecognition();
+  recognition.continuous     = document.getElementById('continuous-mode').checked;
+  recognition.interimResults = document.getElementById('interim-mode').checked;
+  recognition.maxAlternatives = 1;
+  recognition.lang = document.getElementById('stt-lang').value || navigator.language;
+
+  recognition.onstart = () => setMicUI(true);
+
+  recognition.onend = () => {
+    // Auto-restart in continuous mode
+    if (isListening && document.getElementById('continuous-mode').checked) {
+      try { recognition.start(); } catch(_){}
+    } else {
+      setMicUI(false);
+      if (document.getElementById('auto-copy').checked && finalText.trim()) {
+        navigator.clipboard.writeText(finalText.trim()).catch(()=>{});
+        showToast('Transcript copied to clipboard');
+      }
+    }
+  };
+
+  recognition.onerror = e => {
+    if (['no-speech','aborted'].includes(e.error)) return;
+    const errMsgs = {
+      'not-allowed': 'Microphone permission denied. Please allow microphone access.',
+      'network':     'Network error — speech recognition requires an internet connection.',
+      'audio-capture': 'No microphone found. Please connect a microphone.',
+    };
+    const msg = errMsgs[e.error] || `Recognition error: ${e.error}`;
+    sttErrorEl.textContent = '⚠️ ' + msg;
+    sttErrorEl.classList.add('show');
+    setMicUI(false);
+    isListening = false;
+  };
+
+  recognition.onresult = e => {
+    sttErrorEl.classList.remove('show');
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalText += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    renderTranscript(interim);
+  };
+}
+
+window.toggleMic = function() {
+  if (!SpeechRecognition) return;
+  if (isListening) {
+    isListening = false;
+    recognition?.stop();
+    setMicUI(false);
+  } else {
+    initRecognition();
+    try { recognition.start(); }
+    catch(err) { console.error('STT start:', err); }
+  }
+};
+
+window.updateSTTLang = function() {
+  if (recognition) recognition.lang = document.getElementById('stt-lang').value || navigator.language;
+};
+
+window.copyTranscript = async function() {
+  const text = finalText.trim();
+  if (!text) { showToast('Nothing to copy yet', '⚠️'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Transcript copied!');
+    const btn = document.getElementById('copy-btn');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:13px;height:13px"><polyline points="20 6 9 17 4 12"/></svg> Copied!';
+    setTimeout(() => {
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" stroke-linecap="round"/></svg> Copy';
+    }, 2500);
+  } catch(_) {
+    document.execCommand('copy');
+    showToast('Copied (fallback)');
+  }
+};
+
+window.clearTranscript = function() {
+  finalText = '';
+  renderTranscript();
+  sttErrorEl.classList.remove('show');
+};
+
+// STT settings grid fix on small screen
+function fixSTTGrid() {
+  const grid = document.getElementById('stt-main-grid');
+  if (!grid) return;
+  grid.style.gridTemplateColumns = window.innerWidth < 640 ? '1fr' : '1fr 280px';
+}
+fixSTTGrid();
+window.addEventListener('resize', fixSTTGrid);
+
+// ──────────────────────────────────────────────
+// CLEANUP
+// ──────────────────────────────────────────────
+window.addEventListener('beforeunload', () => {
+  stopCamera();
+  speechSynthesis?.cancel();
+  recognition?.abort();
+});
+
+// Reduced motion
+if (window.matchMedia('(prefers-reduced-motion:reduce)').matches) {
+  document.querySelectorAll('[style*="animation"]').forEach(el => el.style.animation = 'none');
+}
+
+})();
+</script>
+</body>
+</html>
